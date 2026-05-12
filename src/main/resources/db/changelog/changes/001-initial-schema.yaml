@@ -1,0 +1,191 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-roles
+      author: festival
+      changes:
+        - createTable:
+            tableName: roles
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: name, type: VARCHAR(64), constraints: { nullable: false, unique: true } }
+        - insert:
+            tableName: roles
+            columns:
+              - column: { name: id, valueNumeric: 1 }
+              - column: { name: name, value: ADMIN }
+        - insert:
+            tableName: roles
+            columns:
+              - column: { name: id, valueNumeric: 2 }
+              - column: { name: name, value: ORGANIZER }
+        - insert:
+            tableName: roles
+            columns:
+              - column: { name: id, valueNumeric: 3 }
+              - column: { name: name, value: PARTICIPANT }
+        - sql:
+            dbms: postgresql
+            sql: SELECT setval(pg_get_serial_sequence('roles', 'id'), (SELECT COALESCE(MAX(id), 1) FROM roles));
+
+  - changeSet:
+      id: 002-users
+      author: festival
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: email, type: VARCHAR(255), constraints: { nullable: false, unique: true } }
+              - column: { name: password_hash, type: VARCHAR(255), constraints: { nullable: true } }
+              - column: { name: first_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: last_name, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: google_sub, type: VARCHAR(255), constraints: { nullable: true, unique: true } }
+              - column: { name: enabled, type: BOOLEAN, constraints: { nullable: false }, defaultValueBoolean: true }
+              - column: { name: created_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+
+  - changeSet:
+      id: 003-user-roles
+      author: festival
+      changes:
+        - createTable:
+            tableName: user_roles
+            columns:
+              - column: { name: user_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: role_id, type: BIGINT, constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: user_roles
+            columnNames: user_id, role_id
+            constraintName: pk_user_roles
+        - addForeignKeyConstraint:
+            baseTableName: user_roles
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_user_roles_user
+        - addForeignKeyConstraint:
+            baseTableName: user_roles
+            baseColumnNames: role_id
+            referencedTableName: roles
+            referencedColumnNames: id
+            constraintName: fk_user_roles_role
+
+  - changeSet:
+      id: 004-festivals
+      author: festival
+      changes:
+        - createTable:
+            tableName: festivals
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: name, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: description, type: TEXT, constraints: { nullable: true } }
+              - column: { name: location, type: VARCHAR(512), constraints: { nullable: false } }
+              - column: { name: start_date, type: DATE, constraints: { nullable: false } }
+              - column: { name: end_date, type: DATE, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: organizer_id, type: BIGINT, constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            baseTableName: festivals
+            baseColumnNames: organizer_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_festivals_organizer
+
+  - changeSet:
+      id: 005-festival-applications
+      author: festival
+      changes:
+        - createTable:
+            tableName: festival_applications
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: festival_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: user_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(32), constraints: { nullable: false } }
+              - column: { name: message, type: VARCHAR(1024), constraints: { nullable: true } }
+              - column: { name: created_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            baseTableName: festival_applications
+            baseColumnNames: festival_id
+            referencedTableName: festivals
+            referencedColumnNames: id
+            constraintName: fk_app_festival
+        - addForeignKeyConstraint:
+            baseTableName: festival_applications
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_app_user
+        - addUniqueConstraint:
+            tableName: festival_applications
+            columnNames: festival_id, user_id
+            constraintName: uk_festival_user_application
+
+  - changeSet:
+      id: 006-program-items
+      author: festival
+      changes:
+        - createTable:
+            tableName: program_items
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: festival_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: title, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: description, type: TEXT, constraints: { nullable: true } }
+              - column: { name: starts_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+              - column: { name: ends_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+              - column: { name: venue, type: VARCHAR(512), constraints: { nullable: false } }
+              - column: { name: capacity, type: INT, constraints: { nullable: false }, defaultValueNumeric: 50 }
+        - addForeignKeyConstraint:
+            baseTableName: program_items
+            baseColumnNames: festival_id
+            referencedTableName: festivals
+            referencedColumnNames: id
+            constraintName: fk_program_festival
+
+  - changeSet:
+      id: 007-program-registrations
+      author: festival
+      changes:
+        - createTable:
+            tableName: program_registrations
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: program_item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: user_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: registered_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            baseTableName: program_registrations
+            baseColumnNames: program_item_id
+            referencedTableName: program_items
+            referencedColumnNames: id
+            constraintName: fk_reg_program
+        - addForeignKeyConstraint:
+            baseTableName: program_registrations
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_reg_user
+        - addUniqueConstraint:
+            tableName: program_registrations
+            columnNames: program_item_id, user_id
+            constraintName: uk_program_user_reg
+
+  - changeSet:
+      id: 008-refresh-tokens
+      author: festival
+      changes:
+        - createTable:
+            tableName: refresh_tokens
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: user_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: token_hash, type: VARCHAR(128), constraints: { nullable: false, unique: true } }
+              - column: { name: expires_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+              - column: { name: revoked, type: BOOLEAN, constraints: { nullable: false }, defaultValueBoolean: false }
+        - addForeignKeyConstraint:
+            baseTableName: refresh_tokens
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_refresh_user

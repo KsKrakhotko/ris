@@ -1,0 +1,115 @@
+@startuml AlgorithmSubmitApplication
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #000000
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  FontSize 12
+}
+
+title Подача заявки на фестиваль
+
+start
+
+:начало;
+
+:Ввод данных\n(festivalId, participantId, сообщение);
+
+:Найти фестиваль по festivalId;
+
+if (Фестиваль найден?) then (да)
+else (нет)
+  :Ошибка «не найден»;
+  stop
+endif
+
+if (Статус PUBLISHED\nили ACTIVE?) then (да)
+else (нет)
+  :Ошибка «приём закрыт»;
+  stop
+endif
+
+:Найти участника по participantId;
+
+if (Заявка уже подана\nна этот фестиваль?) then (да)
+  :Ошибка «конфликт»;
+  stop
+else (нет)
+endif
+
+:Создать заявку PENDING\nи сохранить в БД;
+
+:Ответ клиенту;
+
+:конец;
+
+stop
+
+@enduml
+
+
+@startuml AlgorithmApproveApplication
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #000000
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  FontSize 12
+}
+
+title Решение организатора по заявке
+
+start
+
+:начало;
+
+:Ввод данных\n(applicationId, актор, решение);
+
+:Найти заявку;
+
+if (Заявка найдена?) then (да)
+else (нет)
+  :Ошибка «не найдена»;
+  stop
+endif
+
+if (Организатор фестиваля\nили ADMIN?) then (да)
+else (нет)
+  :Ошибка «нет прав»;
+  stop
+endif
+
+if (Статус заявки PENDING?) then (да)
+else (нет)
+  :Ошибка «недопустимый переход»;
+  stop
+endif
+
+if (Одобрение при отменённом\nили завершённом фестивале?) then (да)
+  :Ошибка «нельзя одобрить»;
+  stop
+else (нет)
+endif
+
+:Записать статус\nAPPROVED или REJECTED;
+
+if (Решение APPROVED?) then (да)
+  :Событие «заявка одобрена»;
+else (нет)
+endif
+
+:Ответ клиенту;
+
+:конец;
+
+stop
+
+@enduml

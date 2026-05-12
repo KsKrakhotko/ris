@@ -1,0 +1,23 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test
+            client-secret: test
+
+app:
+  jwt:
+    secret: testtesttesttesttesttesttesttesttesttesttesttesttesttesttesttest
+    access-minutes: 60
+    refresh-days: 7
+  frontend-url: http://localhost:5173
+  open-weather:
+    api-key: test
+    base-url: https://api.openweathermap.org/data/2.5

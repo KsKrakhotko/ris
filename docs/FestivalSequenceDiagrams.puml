@@ -1,0 +1,156 @@
+@startuml FestivalApplicationSubmit
+title Подача заявки на участие в фестивале\nPOST /api/v1/festivals/{festivalId}/applications
+
+skinparam backgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Участник\n(PARTICIPANT)" as U
+participant "«REST»\nFestivalApplicationController" as FAC
+participant "«Service»\nFestivalApplicationService" as FAS
+participant "«Repository»\nFestivalRepository" as FR
+participant "«Repository»\nUserRepository" as UR
+participant "«Repository»\nFestivalApplicationRepository" as AR
+database "БД" as DB
+
+U -> FAC : **POST** /api/v1/festivals/{festivalId}/applications\nAuthorization: Bearer JWT\nтело: { message }
+activate FAC
+
+FAC -> FAS : submit(currentUserId, festivalId, request)
+activate FAS
+
+FAS -> FR : findById(festivalId)
+activate FR
+FR -> DB : SELECT festival
+DB --> FR : FestivalEntity
+FR --> FAS : festival
+deactivate FR
+
+FAS -> FAS : проверка:\nстатус фестиваля\nPUBLISHED или ACTIVE
+
+alt фестиваль не подходит
+  FAS --> FAC : ForbiddenOperationException
+  deactivate FAS
+  FAC --> U : **403** Forbidden
+  deactivate FAC
+else заявки принимаются
+  FAS -> UR : findById(participantId)
+  activate UR
+  UR -> DB : SELECT user
+  DB --> UR
+  UR --> FAS : UserEntity
+  deactivate UR
+
+  FAS -> AR : existsByFestivalIdAndUserId(...)
+  activate AR
+  AR -> DB
+  DB --> AR : false / true
+  AR --> FAS
+  deactivate AR
+
+  alt заявка уже есть
+    FAS --> FAC : ConflictException
+    deactivate FAS
+    FAC --> U : **409** Conflict
+    deactivate FAC
+  else первая заявка
+    FAS -> AR : save(new FestivalApplicationEntity\nPENDING, message, ...)
+    activate AR
+    AR -> DB : INSERT festival_applications
+    DB --> AR
+    AR --> FAS : сохранённая сущность
+    deactivate AR
+
+    FAS --> FAC : FestivalApplicationResponse
+    deactivate FAS
+
+    FAC --> U : **200** JSON (id, status=PENDING, ...)
+    deactivate FAC
+  end
+end
+
+@enduml
+
+
+@startuml FestivalApplicationDecide
+title Рассмотрение заявки организатором\nGET списка + PATCH решения
+
+skinparam backgroundColor #FFFFFF
+skinparam sequenceMessageAlign center
+
+actor "Организатор / Админ\n(ORGANIZER / ADMIN)" as O
+participant "«REST»\nFestivalApplicationController" as FAC
+participant "«Service»\nFestivalApplicationService" as FAS
+participant "«Repository»\nFestivalRepository" as FR
+participant "«Repository»\nFestivalApplicationRepository" as AR
+participant "«Factory»\nApplicationDecisionStrategyFactory" as SF
+participant "«Publisher»\nFestivalDomainEventPublisher" as EP
+database "БД" as DB
+
+== Просмотр заявок фестиваля ==
+
+O -> FAC : **GET** /api/v1/festivals/{festivalId}/applications?page=...
+activate FAC
+FAC -> FAS : festivalApplications(actorId, festivalId, pageable)
+activate FAS
+FAS -> FR : findById(festivalId)
+activate FR
+FR -> DB
+DB --> FR
+FR --> FAS
+deactivate FR
+FAS -> FAS : assertOrganizerOrAdmin\n(организатор фестиваля\nили роль ADMIN)
+FAS -> AR : findByFestivalId(...)
+activate AR
+AR -> DB : SELECT заявок
+DB --> AR
+AR --> FAS : Page<...>
+deactivate AR
+FAS --> FAC : Page<FestivalApplicationResponse>
+deactivate FAS
+FAC --> O : **200** страница заявок
+deactivate FAC
+
+== Решение по заявке ==
+
+O -> FAC : **PATCH** /api/v1/festival-applications/{applicationId}\nтело: { decision: APPROVED | REJECTED }
+activate FAC
+FAC -> FAS : decide(actorId, applicationId, request)
+activate FAS
+
+FAS -> AR : findById(applicationId)
+activate AR
+AR -> DB
+DB --> AR
+AR --> FAS : FestivalApplicationEntity
+deactivate AR
+
+FAS -> FAS : assertOrganizerOrAdmin
+FAS -> SF : forDecision(decision)
+activate SF
+SF --> FAS : Approve / Reject strategy
+deactivate SF
+FAS -> FAS : validateTransition\n(только из PENDING)
+
+alt APPROVED и фестиваль CANCELLED / COMPLETED
+  FAS --> FAC : ForbiddenOperationException
+  deactivate FAS
+  FAC --> O : **403**
+  deactivate FAC
+else переход допустим
+  FAS -> FAS : setStatus(APPROVED | REJECTED)
+
+  opt decision == APPROVED
+    FAS -> EP : publish(FestivalApplicationApprovedEvent)
+    activate EP
+    EP --> FAS
+    deactivate EP
+  end
+
+  FAS --> FAC : FestivalApplicationResponse
+  deactivate FAS
+  FAC --> O : **200** обновлённая заявка
+  deactivate FAC
+end
+
+@enduml

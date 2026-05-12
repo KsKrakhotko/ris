@@ -1,0 +1,51 @@
+@startuml
+title Одобрение заявки на участие в фестивале\n(многоуровневая схема по образцу «View → Controller → … → БД»)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Организатор" as User
+
+participant "«View»\nСтраница заявок" as View
+
+participant "«Controller»\nFestivalApplicationController" as Controller
+
+participant "«Service»\nFestivalApplicationService" as Service
+
+database "PostgreSQL" as DB
+
+' --- Запрос (сплошные стрелки) ---
+
+User -> View : Выбор пункта\n«Одобрить заявку»
+activate View
+
+View -> Controller : Передача данных контроллеру
+activate Controller
+
+Controller -> Service : decide(actorId, applicationId, APPROVED)
+activate Service
+
+Service -> DB : UPDATE заявки
+activate DB
+
+DB -> DB : Обработка запроса
+
+DB --> Service : Результат запроса
+
+destroy DB
+
+Service -> Service : Обработка результата
+
+Service --> Controller : Результат запроса
+deactivate Service
+
+Controller --> View : Результат запроса
+deactivate Controller
+
+View --> User : Результат запроса
+deactivate View
+
+@enduml

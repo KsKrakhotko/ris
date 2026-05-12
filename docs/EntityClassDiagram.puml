@@ -1,0 +1,86 @@
+@startuml
+title Entity Package Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty attributes
+left to right direction
+
+abstract class AbstractEntity {
+  # AbstractEntity()
+  # touchCreatedAt(): void
+}
+
+class UserEntity {
+  + prePersist(): void
+}
+
+class RoleEntity {
+  + RoleEntity()
+  + RoleEntity(name: RoleName)
+}
+
+class RefreshTokenEntity {
+  + RefreshTokenEntity()
+}
+
+class FestivalEntity {
+  + prePersist(): void
+}
+
+class FestivalApplicationEntity {
+  + prePersist(): void
+}
+
+class ProgramItemEntity {
+  + prePersist(): void
+}
+
+class ProgramRegistrationEntity {
+  + prePersist(): void
+}
+
+class ProgramItemFavoriteEntity {
+  + prePersist(): void
+}
+
+class ProgramItemSpotWaitEntity {
+  + prePersist(): void
+}
+
+class ServiceReviewEntity {
+  + prePersist(): void
+}
+
+AbstractEntity <|-- UserEntity
+AbstractEntity <|-- FestivalEntity
+AbstractEntity <|-- FestivalApplicationEntity
+AbstractEntity <|-- ProgramItemEntity
+AbstractEntity <|-- ProgramItemFavoriteEntity
+AbstractEntity <|-- ProgramItemSpotWaitEntity
+AbstractEntity <|-- ServiceReviewEntity
+
+UserEntity "0..*" -- "0..*" RoleEntity : roles
+RefreshTokenEntity "0..*" -left-> "1" UserEntity : user
+FestivalEntity "0..*" -right-> "1" UserEntity : organizer
+FestivalApplicationEntity "0..*" -up-> "1" FestivalEntity : festival
+FestivalApplicationEntity "0..*" -left-> "1" UserEntity : user
+ProgramItemEntity "0..*" -up-> "1" FestivalEntity : festival
+ProgramRegistrationEntity "0..*" -up-> "1" ProgramItemEntity : programItem
+ProgramRegistrationEntity "0..*" -left-> "1" UserEntity : user
+ProgramItemFavoriteEntity "0..*" -up-> "1" ProgramItemEntity : programItem
+ProgramItemFavoriteEntity "0..*" -left-> "1" UserEntity : user
+ProgramItemSpotWaitEntity "0..*" -up-> "1" ProgramItemEntity : programItem
+ProgramItemSpotWaitEntity "0..*" -left-> "1" UserEntity : user
+ServiceReviewEntity "0..*" -left-> "1" UserEntity : user
+
+' Layout hints to reduce edge overlap
+RefreshTokenEntity -[hidden]down- ServiceReviewEntity
+UserEntity -[hidden]right- FestivalEntity
+FestivalEntity -[hidden]down- ProgramItemEntity
+ProgramItemEntity -[hidden]down- ProgramRegistrationEntity
+ProgramRegistrationEntity -[hidden]down- ProgramItemFavoriteEntity
+ProgramItemFavoriteEntity -[hidden]down- ProgramItemSpotWaitEntity
+FestivalApplicationEntity -[hidden]left- ProgramItemEntity
+
+@enduml

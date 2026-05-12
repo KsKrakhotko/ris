@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-festivals-created-at
+      author: festival
+      changes:
+        - addColumn:
+            tableName: festivals
+            columns:
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+                  defaultValueComputed: CURRENT_TIMESTAMP
+  - changeSet:
+      id: 010-program-items-created-at
+      author: festival
+      changes:
+        - addColumn:
+            tableName: program_items
+            columns:
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+                  defaultValueComputed: CURRENT_TIMESTAMP

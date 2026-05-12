@@ -1,0 +1,46 @@
+@startuml
+' Простая блок-схема (как в учебном примере): начало → ввод → проверки → действие → конец
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #000000
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  FontSize 12
+}
+
+title Отзыв собственной заявки на фестиваль
+
+start
+
+:начало;
+
+:Ввод данных запроса\n(applicationId, userId);
+
+:Найти заявку в БД;
+
+if (Заявка найдена?) then (да)
+else (нет)
+  :Ошибка «не найдена»;
+  stop
+endif
+
+if (Заявка этого участника\nи в статусе PENDING?) then (да)
+else (нет)
+  :Ошибка «отзыв невозможен»;
+  stop
+endif
+
+:Удалить заявку из БД;
+
+:Ответ 204 (без тела);
+
+:конец;
+
+stop
+
+@enduml

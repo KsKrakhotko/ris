@@ -1,0 +1,60 @@
+spring:
+  config:
+    import: optional:classpath:application-local.yml
+  application:
+    name: festival-backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/festival_db
+    username: postgres
+    password: ${DB_PASSWORD:12345}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:changeme}
+            client-secret: ${GOOGLE_CLIENT_SECRET:changeme}
+            scope: openid, profile, email
+        provider:
+          google:
+            issuer-uri: https://accounts.google.com
+
+server:
+  port: 8080
+
+app:
+  # Контакты и карта на главной (публичный API /api/v1/public/site-info)
+  public:
+    support-email: kkrahotko@gmail.com
+    feedback-inbox-email: kkrahotko@gmail.com
+    support-phone: "+375 (29) 826-77-73"
+    instagram-url: "https://www.instagram.com/festivalhub_cp/"
+    telegram-url: "https://t.me/ks_krakhotko"
+    office-hours: "Пн–Пт 10:00–18:00 (МСК)"
+    office-address: "Минск, проспект Независимости, 1"
+    # Карта Google (как в tickets/contact.jsp, output=embed)
+    map-embed-url: "https://maps.google.com/maps?width=100%25&height=600&hl=ru&q=%D0%9C%D0%B8%D0%BD%D1%81%D0%BA%2C%20%D0%BF%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82%20%D0%9D%D0%B5%D0%B7%D0%B0%D0%B2%D0%B8%D1%81%D0%B8%D0%BC%D0%BE%D1%81%D1%82%D0%B8%2C%201&t=&z=15&ie=UTF8&iwloc=B&output=embed"
+  # Код регистрации: без SMTP код в логе (WARN). Почта: optional import application-local.yml (см. example), профиль local не нужен.
+  jwt:
+    secret: ${JWT_SECRET:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+    access-minutes: 15
+    refresh-days: 14
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  open-weather:
+    api-key: ${OPENWEATHER_API_KEY:changeme}
+    base-url: https://api.openweathermap.org/data/2.5
+
+logging:
+  level:
+    org.springframework.security: INFO

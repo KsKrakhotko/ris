@@ -1,0 +1,52 @@
+@startuml
+' Запись участника на пункт программы фестиваля — ProgramService.register
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #000000
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+  FontSize 12
+}
+
+title Запись на пункт программы фестиваля
+
+start
+
+:начало;
+
+:Ввод данных\n(userId, programItemId);
+
+:Найти пункт программы\nи фестиваль в БД;
+
+if (Пункт найден?) then (да)
+else (нет)
+  :Ошибка «пункт не найден»;
+  stop
+endif
+
+if (Статус фестиваля\nPUBLISHED или ACTIVE?) then (да)
+else (нет)
+  :Ошибка «запись недоступна»;
+  stop
+endif
+
+if (Есть одобренная заявка\nна этот фестиваль;\nмероприятие не закончилось;\nнет записи на этот пункт;\nесть свободные места?) then (да)
+else (нет)
+  :Ошибка «запись невозможна»;
+  stop
+endif
+
+:Сохранить регистрацию в БД;
+
+:Ответ клиенту\n(пункт программы);
+
+:конец;
+
+stop
+
+@enduml

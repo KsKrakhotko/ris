@@ -1,0 +1,47 @@
+@startuml
+title Подача заявки на фестиваль (кратко)
+
+actor Участник
+participant API
+participant Сервис
+database БД
+
+Участник -> API : POST заявка\n(/festivals/{id}/applications)
+activate API
+API -> Сервис : submit(...)
+activate Сервис
+Сервис -> БД : проверить фестиваль,\nпользователя, сохранить PENDING
+activate БД
+БД --> Сервис : OK
+deactivate БД
+Сервис --> API : ответ
+deactivate Сервис
+API --> Участник : 200
+deactivate API
+
+@enduml
+
+
+@startuml
+title Одобрение заявки на фестиваль (кратко)
+
+actor Организатор
+participant API
+participant Сервис
+database БД
+
+Организатор -> API : PATCH решение\n(/festival-applications/{id}\n{ decision: APPROVED })
+activate API
+API -> Сервис : decide(...)
+activate Сервис
+Сервис -> БД : загрузить заявку,\nпроверить права и PENDING,\nобновить статус APPROVED
+activate БД
+БД --> Сервис : OK
+deactivate БД
+Сервис -> Сервис : событие «заявка одобрена»\n(для подписчиков)
+Сервис --> API : ответ
+deactivate Сервис
+API --> Организатор : 200
+deactivate API
+
+@enduml

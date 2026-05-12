@@ -1,0 +1,78 @@
+@startuml FestivalStatus
+title Состояния фестивала (FestivalStatus)
+
+skinparam backgroundColor #FEFEFE
+skinparam state {
+  BackgroundColor #E8F4FC
+  BorderColor #2E6DA4
+}
+
+state "DRAFT\nчерновик" as DRAFT
+state "PUBLISHED\nопубликован" as PUBLISHED
+state "ACTIVE\nидёт" as ACTIVE
+state "COMPLETED\nзавершён" as COMPLETED
+state "CANCELLED\nотменён" as CANCELLED
+
+[*] --> DRAFT : создание фестиваля\n(FestivalService.create)
+
+DRAFT --> PUBLISHED : публикация\n(обновление статуса)
+PUBLISHED --> ACTIVE : перевод в «идёт»
+ACTIVE --> COMPLETED : завершение
+
+DRAFT --> CANCELLED : отмена
+PUBLISHED --> CANCELLED : отмена
+ACTIVE --> CANCELLED : отмена
+
+note right of DRAFT
+  **Реализация в коде:** при создании и
+  обновлении фестиваля статус задаётся
+  полем запроса (**FestivalCreateRequest** /
+  **FestivalUpdateRequest**). Отдельного
+  валидатора переходов между enum-значениями
+  нет — администратор теоретически может
+  выставить любой статус.
+  Ограничения только по правам: не-админ
+  не редактирует **CANCELLED** / **COMPLETED**.
+end note
+
+note bottom of PUBLISHED
+  Заявки на участие и запись на программу
+  допускаются для **PUBLISHED** и **ACTIVE**
+  (**FestivalApplicationService**, **ProgramService**).
+end note
+
+@enduml
+
+
+@startuml FestivalApplicationStatus
+title Состояния заявки на фестиваль (ApplicationStatus)
+
+skinparam backgroundColor #FEFEFE
+skinparam state {
+  BackgroundColor #E8F8E8
+  BorderColor #2E7D32
+}
+
+[*] --> PENDING : подача заявки\n(только если фестиваль\nPUBLISHED или ACTIVE)
+
+state "PENDING\nна рассмотрении" as PENDING
+state "APPROVED\nодобрена" as APPROVED
+state "REJECTED\nотклонена" as REJECTED
+
+PENDING --> APPROVED : решение организатора\n/ админа: APPROVED\n(нельзя, если фестиваль\nCANCELLED или COMPLETED)
+PENDING --> REJECTED : решение: REJECTED
+PENDING --> [*] : отзыв участником\n(запись удаляется)
+
+APPROVED --> [*]
+REJECTED --> [*]
+
+note right of PENDING
+  Из **PENDING** в **APPROVED** / **REJECTED**
+  — только через **decide**;
+  **validateTransition** допускает переход
+  только из **PENDING**
+  (**ApproveApplicationStrategy** /
+  **RejectApplicationStrategy**).
+end note
+
+@enduml
